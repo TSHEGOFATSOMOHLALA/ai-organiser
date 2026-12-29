@@ -17,11 +17,11 @@ Tests: `python -m unittest discover -s tests -t .`
 - If the notes give no owner or date, I leave it empty instead of guessing.
 
 ## How I used AI
-I asked Claude to build this. It wrote the code, the tests and the first draft of this README.
+I built this with Claude as my AI coding assistant. Claude wrote the code and tests and drafted this README. I set up the project on my computer, added the API key, chose the colour theme and published it to GitHub.
 The automated tests use a fake AI reply, so they don't prove the real model gets things right.
 
 ## Where the AI got it wrong
-Claude's first version saved the same tasks again when notes were pasted twice. It then added a check for open tasks with identical wording, plus a test. Differently worded duplicates still get through.
+The first AI-generated version saved the same tasks again when notes were pasted twice. Claude added a check for open tasks with identical wording, plus a test. Differently worded duplicates still get through.
 
 ## What doesn't work yet
 - I can't edit a task.
