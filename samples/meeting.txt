@@ -1,0 +1,3 @@
+Team meeting. Thabo will send the client the quote by Friday, it's urgent.
+I need to fix the login bug before the demo. Someone should update the docs.
+Lunch was nice.

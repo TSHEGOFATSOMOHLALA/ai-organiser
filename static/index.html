@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Organiser</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:700px;margin:auto;padding:16px;background:#fff;color:#111}
+h1{background:#0b2a5b;color:#fff;padding:16px;border-radius:8px;border-bottom:5px solid #38bdf8}
+h2{color:#0b2a5b;border-left:5px solid #38bdf8;padding-left:8px}
+textarea{width:100%;height:140px;box-sizing:border-box;padding:8px;border:2px solid #0b2a5b;border-radius:6px}
+textarea:focus{outline:3px solid #38bdf8}
+button{background:#38bdf8;color:#111;font-weight:600;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}
+input[type=checkbox]{accent-color:#0b2a5b}
+li{list-style:none;background:#fff;border:1px solid #cfe8f7;border-left:5px solid #0b2a5b;border-radius:8px;padding:10px;margin:8px 0}
+li button{margin-top:8px;padding:6px 12px}
+ul{padding:0}small{display:block;color:#444}.done b{text-decoration:line-through}
+</style>
+<h1>AI Organiser</h1>
+<textarea id="notes" placeholder="Paste messy notes here"></textarea>
+<button id="go">Organise</button>
+<p id="msg"></p>
+<h2>Focus now</h2><ul id="focus"></ul>
+<h2>Everything else</h2><ul id="rest"></ul>
+<script>
+const $ = id => document.getElementById(id);
+function card(a){
+  const li = document.createElement('li'); li.className = a.done ? 'done' : '';
+  const box = document.createElement('input'); box.type = 'checkbox'; box.checked = !!a.done;
+  box.onchange = async () => {
+    await fetch('/api/actions/' + a.id, {method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({done: box.checked})});
+    load();
+  };
+  const b = document.createElement('b'); b.textContent = ' ' + a.task;
+  const info = document.createElement('small');
+  info.textContent = [a.project, a.owner || 'No owner', a.due ? 'Due ' + a.due : 'No date', a.priority].join(' · ');
+  const proof = document.createElement('small');
+  proof.textContent = a.verified ? 'From your notes: "' + a.evidence + '"' : '⚠ Please check: not found word for word in your notes';
+  const del = document.createElement('button'); del.textContent = 'Delete';
+  del.onclick = async () => { await fetch('/api/actions/' + a.id, {method:'DELETE'}); load(); };
+  li.append(box, b, info, proof, del); return li;
+}
+async function load(){
+  const all = await (await fetch('/api/actions')).json();
+  const open = all.filter(a => !a.done);
+  $('focus').replaceChildren(...open.slice(0,3).map(card));
+  $('rest').replaceChildren(...open.slice(3).concat(all.filter(a => a.done)).map(card));
+}
+$('go').onclick = async () => {
+  $('go').disabled = true; $('msg').textContent = 'Reading your notes...';
+  try {
+    const r = await fetch('/api/notes', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text: $('notes').value})});
+    const data = await r.json();
+    $('msg').textContent = r.ok ? data.summary + (data.skipped ? ' (' + data.skipped + ' duplicate(s) skipped)' : '') : (typeof data.detail === 'string' ? data.detail : 'Notes must be 5 to 12000 characters.');
+    if (r.ok) { $('notes').value = ''; load(); }
+  } catch { $('msg').textContent = 'Could not reach the app.'; }
+  $('go').disabled = false;
+};
+load();
+</script>
